@@ -1,0 +1,41 @@
+name: Handy
+options:
+  bundleIdPrefix: com.maxolabs
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.4"
+targets:
+  Handy:
+    type: application
+    platform: macOS
+    sources:
+      - Handy
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_LSUIElement: true
+        INFOPLIST_KEY_NSCameraUsageDescription: "Handy needs camera access to detect hand gestures."
+        PRODUCT_BUNDLE_IDENTIFIER: com.maxolabs.handy
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "5.9"
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: false
+    entitlements:
+      path: Handy/Handy.entitlements
+      properties:
+        com.apple.security.device.camera: true
+  HandyTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Handy
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: false
