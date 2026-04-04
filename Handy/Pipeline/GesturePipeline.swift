@@ -20,13 +20,24 @@ final class GesturePipeline: ObservableObject {
     private let detector = HandDetector()
     private let classifier = GestureClassifier()
     private let debouncer = GestureDebouncer()
+    private let trajectory = GestureTrajectory()
+    private let dynamicDetector = DynamicGestureDetector()
+    private let actionMapper: ActionMapper
     private let mediaController = MediaController()
     private let logger = Logger(subsystem: "com.handy", category: "Pipeline")
+
+    // MARK: - Feedback overlay
+
+    var onGestureConfirmed: ((GestureEvent) -> Void)?
 
     // MARK: - FPS tracking
 
     private var frameCount = 0
     private var lastFPSUpdate = Date()
+
+    init() {
+        actionMapper = ActionMapper(mediaController: mediaController)
+    }
 
     // MARK: - Control
 
@@ -61,6 +72,7 @@ final class GesturePipeline: ObservableObject {
 
     func stop() {
         camera.stop()
+        trajectory.clear()
         DispatchQueue.main.async {
             self.isRunning = false
             self.currentPose = nil
@@ -95,16 +107,35 @@ extension GesturePipeline: CameraManagerDelegate {
 
         let pose = detector.detect(in: sampleBuffer)
 
-        let classification: ClassificationResult?
-        let event: GestureEvent?
+        var classification: ClassificationResult?
+        var event: GestureEvent?
 
         if let pose {
-            let result = classifier.classify(pose)
-            classification = result
-            event = debouncer.update(with: result)
+            // Feed trajectory for dynamic gesture detection
+            if let wrist = pose.wrist {
+                trajectory.append(wrist)
+            }
+
+            // Check for dynamic gestures (swipes) first — they take priority
+            // This prevents static gestures from firing during hand movement
+            if trajectory.isMoving {
+                if let swipeEvent = dynamicDetector.detect(trajectory: trajectory) {
+                    event = swipeEvent
+                    classification = ClassificationResult(gesture: swipeEvent.gesture, confidence: swipeEvent.confidence)
+                } else {
+                    // Hand is moving but no swipe confirmed yet — suppress static classification
+                    classification = ClassificationResult(gesture: .unknown, confidence: 0.0)
+                }
+            } else {
+                // Hand is relatively still — classify static gesture
+                let result = classifier.classify(pose)
+                classification = result
+                event = debouncer.update(with: result)
+            }
         } else {
             classification = nil
             event = nil
+            trajectory.clear()
         }
 
         DispatchQueue.main.async {
@@ -134,13 +165,7 @@ extension GesturePipeline: CameraManagerDelegate {
             self.lastGestureEvent = event
         }
 
-        switch event.gesture {
-        case .openPalm:
-            mediaController.pause()
-        case .fist:
-            mediaController.play()
-        case .unknown:
-            break
-        }
+        actionMapper.execute(event.gesture)
+        onGestureConfirmed?(event)
     }
 }

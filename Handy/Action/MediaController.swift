@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import os.log
 
@@ -36,6 +37,34 @@ final class MediaController {
 
     func togglePlayPause() {
         send(command: .togglePlayPause)
+    }
+
+    func nextTrack() {
+        send(command: .nextTrack)
+    }
+
+    func previousTrack() {
+        send(command: .previousTrack)
+    }
+
+    func volumeUp() {
+        sendVolumeKey(up: true)
+    }
+
+    func volumeDown() {
+        sendVolumeKey(up: false)
+    }
+
+    /// Volume keys use regular key events, not MediaRemote commands.
+    private func sendVolumeKey(up: Bool) {
+        let script = "set volume output volume ((output volume of (get volume settings)) \(up ? "+" : "-") 6.25)"
+        var error: NSDictionary?
+        NSAppleScript(source: script)?.executeAndReturnError(&error)
+        if let error {
+            logger.error("Volume AppleScript failed: \(error)")
+        } else {
+            logger.info("Volume \(up ? "up" : "down")")
+        }
     }
 
     private func send(command: MediaCommand) {

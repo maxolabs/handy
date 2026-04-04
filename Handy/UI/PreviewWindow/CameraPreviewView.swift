@@ -71,11 +71,7 @@ struct CameraPreviewView: View {
     }
 
     private func iconForGesture(_ gesture: GestureType) -> String {
-        switch gesture {
-        case .openPalm: "hand.raised.fill"
-        case .fist: "hand.raised"
-        case .unknown: "questionmark.circle"
-        }
+        gesture.icon
     }
 }
 

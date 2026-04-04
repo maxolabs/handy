@@ -1,7 +1,7 @@
 # Implementation Plan: MVP1 — Gesture Remote
 
 **Date**: 2026-04-02  
-**Status**: Draft  
+**Status**: Done  
 **Spec**: [spec.md](spec.md)
 
 ## Summary

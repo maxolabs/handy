@@ -1,7 +1,7 @@
 # Feature Specification: MVP1 — Gesture Remote
 
 **Created**: 2026-04-02  
-**Status**: Draft
+**Status**: Done
 
 ## User Scenarios & Testing
 
